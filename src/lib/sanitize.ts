@@ -62,6 +62,9 @@ export function toSafeErrorMessage(err: unknown, fallback = "Something went wron
     if (err.status === 404) {
       return "The requested item could not be found.";
     }
+    if (err.status === 422) {
+      return "Please check the entered details and try again.";
+    }
     return fallback;
   }
 

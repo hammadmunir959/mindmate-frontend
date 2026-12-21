@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { appointmentsApi, patientsApi } from "../../api/endpoints";
+import { appointmentsApi, patientsApi, specialistsApi } from "../../api/endpoints";
 import type { ConsultationMode, SpecialistListResponse } from "../../api/types";
 import { PatientShell } from "../../components/layout/AppShells";
 import { Badge } from "../../components/ui/Badge";
@@ -18,7 +18,14 @@ export function BookAppointmentPage() {
   const { specialistId = "" } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const specialist = (location.state as { specialist?: SpecialistListResponse } | null)?.specialist;
+  const routeSpecialist = (location.state as { specialist?: SpecialistListResponse } | null)?.specialist;
+
+  const specialistQuery = useQuery({
+    queryKey: ["public", "specialist", specialistId],
+    queryFn: () => specialistsApi.getPublicCard(specialistId),
+    enabled: Boolean(specialistId) && !routeSpecialist,
+  });
+  const specialist = routeSpecialist ?? specialistQuery.data;
 
   const [step, setStep] = useState<1 | 2>(1);
   const [dateTimeLocal, setDateTimeLocal] = useState("");

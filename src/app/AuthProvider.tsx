@@ -23,24 +23,65 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const SESSION_KEY = "mindmate_session_v1";
+
 /**
- * In-memory JWT session manager:
- * - Access tokens are NEVER written to localStorage.
- * - Logout and 401 wipe TanStack Query cache so no prior user's PHI remains in memory.
+ * Tab-scoped session storage (NEVER localStorage):
+ * - Survives F5 page reloads inside the same tab for calm UX.
+ * - Cleared immediately on logout, 401 expiry, or closing the tab.
+ * - Production hardening target: HttpOnly refresh cookie (backend G-04).
  */
+function readStoredSession(): SessionState | null {
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SessionState>;
+    if (!parsed.accessToken || !parsed.userType || !parsed.userId) return null;
+    return {
+      accessToken: parsed.accessToken,
+      userType: parsed.userType,
+      userId: parsed.userId,
+      adminRole: parsed.adminRole ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredSession(session: SessionState | null): void {
+  try {
+    if (session) {
+      window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    } else {
+      window.sessionStorage.removeItem(SESSION_KEY);
+    }
+  } catch {
+    // Ignore storage errors (private mode restrictions)
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<SessionState | null>(null);
+  const [session, setSession] = useState<SessionState | null>(() => readStoredSession());
   const [sessionExpiredMessage, setSessionExpiredMessage] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
   const clearSession = useCallback(
     (expiredMsg: string | null = null) => {
+      writeStoredSession(null);
       setSession(null);
       setSessionExpiredMessage(expiredMsg);
       queryClient.clear();
     },
     [queryClient],
   );
+
+  // Synchronously wire token getter before child queries fire on initial mount/reload.
+  configureApiClient({
+    getToken: () => session?.accessToken ?? null,
+    onUnauthorized: () => {
+      clearSession("Your session expired. Please sign in again.");
+    },
+  });
 
   useEffect(() => {
     configureApiClient({
@@ -63,22 +104,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         adminRole: null,
       };
 
-      // Configure token immediately so admin role probe can authenticate.
       configureApiClient({
         getToken: () => nextSession.accessToken,
         onUnauthorized: () => clearSession("Your session expired. Please sign in again."),
       });
 
       if (tokenResp.user_type === "admin") {
-        try {
-          const adminProfile = await adminsApi.getById(tokenResp.user_id);
-          nextSession.adminRole = adminProfile.role;
-        } catch {
-          // Standard admins receive 403 on get_current_superadmin endpoints
-          nextSession.adminRole = "admin";
+        if (tokenResp.admin_role) {
+          nextSession.adminRole = tokenResp.admin_role;
+        } else {
+          try {
+            const adminProfile = await adminsApi.me();
+            nextSession.adminRole = adminProfile.role;
+          } catch {
+            nextSession.adminRole = "admin";
+          }
         }
       }
 
+      writeStoredSession(nextSession);
       setSession(nextSession);
       return nextSession;
     },
@@ -108,4 +152,3 @@ export function useAuth(): AuthContextValue {
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");
   return ctx;
 }
-

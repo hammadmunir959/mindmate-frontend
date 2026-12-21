@@ -127,9 +127,19 @@ export function SpecialistAppointmentsPage() {
               <AppointmentCard
                 key={appt.id}
                 appointment={appt}
-                label={`Patient ${appt.patient_id.slice(0, 8)}`}
+                label={appt.patient_name ?? `Patient ${appt.patient_id.slice(0, 8)}`}
                 actions={
                   <>
+                    {appt.assessment_session_ref ? (
+                      <Link
+                        to={`/specialist/reviews/${encodeURIComponent(appt.assessment_session_ref)}`}
+                        className="no-underline"
+                      >
+                        <Button size="sm" variant="secondary">
+                          Review screening
+                        </Button>
+                      </Link>
+                    ) : null}
                     {appt.status === "pending" ? (
                       <Button
                         size="sm"

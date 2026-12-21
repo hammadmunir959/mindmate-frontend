@@ -147,23 +147,31 @@ h3 {
   outline-offset: 2px;
 }
 
-/* Skip link */
+/* Skip link — strictly invisible until keyboard-focused */
 .skip-link {
   position: fixed;
-  inset-block-start: -100px;
+  inset-block-start: 16px;
   inset-inline-start: 16px;
   z-index: 100;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
   background: var(--sage);
   color: var(--on-sage);
-  padding-block: 10px;
-  padding-inline: 16px;
   border-radius: var(--radius-control);
   font-weight: 600;
   text-decoration: none;
 }
 
 .skip-link:focus-visible {
-  inset-block-start: 16px;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  padding-block: 10px;
+  padding-inline: 16px;
 }
 
 /* Respect reduced motion */

@@ -54,7 +54,7 @@ export function AdminAppointmentsPage() {
               <AppointmentCard
                 key={a.id}
                 appointment={a}
-                label={`Patient ${a.patient_id.slice(0, 8)} / Specialist ${a.specialist_id.slice(0, 8)}`}
+                label={`${a.patient_name ?? `Patient ${a.patient_id.slice(0, 8)}`} / ${a.specialist_name ?? `Specialist ${a.specialist_id.slice(0, 8)}`}`}
                 actions={
                   a.status !== "cancelled" && a.status !== "completed" ? (
                     <Button size="sm" variant="destructive" onClick={() => setTarget(a)}>

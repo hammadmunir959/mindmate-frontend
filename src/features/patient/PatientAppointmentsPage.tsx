@@ -121,7 +121,7 @@ export function PatientAppointmentsPage() {
                 <AppointmentCard
                   key={appt.id}
                   appointment={appt}
-                  label={`Specialist ${appt.specialist_id.slice(0, 8)}`}
+                  label={appt.specialist_name ?? `Specialist ${appt.specialist_id.slice(0, 8)}`}
                   actions={
                     <>
                       {appt.status === "approved" ? (

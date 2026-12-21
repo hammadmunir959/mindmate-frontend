@@ -63,6 +63,7 @@ export function ForumDetailPage() {
   const canDeleteQuestion =
     Boolean(question && session) &&
     (session?.userType === "admin" ||
+      Boolean(question?.is_owner) ||
       (!question?.is_anonymous && question?.user_id === session?.userId));
 
   return (

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { specialistsApi } from "../../api/endpoints";
-import type { SpecialistListResponse } from "../../api/types";
+import type { AvailabilityStatus, SpecialistListResponse, SpecialistType } from "../../api/types";
 import { PublicShell } from "../../components/layout/AppShells";
 import { SpecialistCard } from "../../components/domain/SpecialistCard";
 import { Badge } from "../../components/ui/Badge";
@@ -28,47 +28,33 @@ export function SpecialistsPage() {
   const [selected, setSelected] = useState<SpecialistListResponse | null>(null);
 
   const query = useQuery({
-    queryKey: ["public", "specialists", "all"],
+    queryKey: ["public", "specialists", search, typeFilter, cityFilter, availabilityFilter, maxFee],
+    queryFn: () =>
+      specialistsApi.listPublic({
+        skip: 0,
+        limit: 100,
+        q: search.trim() || undefined,
+        specialist_type: (typeFilter || undefined) as SpecialistType | undefined,
+        city: cityFilter || undefined,
+        availability_status: (availabilityFilter || undefined) as AvailabilityStatus | undefined,
+        max_fee: maxFee && Number.isFinite(Number(maxFee)) ? Number(maxFee) : undefined,
+      }),
+  });
+
+  const citiesQuery = useQuery({
+    queryKey: ["public", "specialists", "cities"],
     queryFn: () => specialistsApi.listPublic({ skip: 0, limit: 100 }),
   });
 
   const cities = useMemo(() => {
     const set = new Set<string>();
-    for (const s of query.data ?? []) {
+    for (const s of citiesQuery.data ?? []) {
       if (s.city) set.add(s.city);
     }
     return Array.from(set).sort();
-  }, [query.data]);
+  }, [citiesQuery.data]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const feeCap = maxFee ? Number(maxFee) : null;
-
-    return (query.data ?? []).filter((s) => {
-      if (typeFilter && s.specialist_type !== typeFilter) return false;
-      if (cityFilter && s.city !== cityFilter) return false;
-      if (availabilityFilter && s.availability_status !== availabilityFilter) return false;
-      if (feeCap !== null && Number.isFinite(feeCap) && (s.consultation_fee ?? 0) > feeCap) {
-        return false;
-      }
-      if (q) {
-        const hay = [
-          s.first_name,
-          s.last_name,
-          s.city,
-          s.clinic_name,
-          s.specialist_type,
-          ...(s.specialties_in_mental_health ?? []),
-          ...(s.therapy_methods ?? []),
-        ]
-          .filter(Boolean)
-          .join(" ")
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [query.data, search, typeFilter, cityFilter, availabilityFilter, maxFee]);
+  const filtered = query.data ?? [];
 
   const resetFilters = () => {
     setSearch("");

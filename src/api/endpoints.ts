@@ -2,6 +2,7 @@ import { apiRequest } from "./client";
 import type {
   AdminCreate,
   AdminResponse,
+  AdminSpecialistsListResponse,
   AdminUpdate,
   AppointmentCreate,
   AppointmentListResponse,
@@ -9,6 +10,7 @@ import type {
   AppointmentStatus,
   AppointmentUpdate,
   ApprovalStatus,
+  AvailabilityStatus,
   ConsentRecord,
   ConsentRequest,
   ForgotPasswordRequest,
@@ -18,6 +20,7 @@ import type {
   ForumQuestionCreate,
   ForumQuestionListResponse,
   ForumQuestionResponse,
+  HelplinesConfigResponse,
   LoginRequest,
   PatientCreate,
   PatientResponse,
@@ -27,14 +30,18 @@ import type {
   PhiAuditLogResponse,
   ResendOtpRequest,
   ResetPasswordRequest,
+  SessionMessagesResponse,
   SpecialistApprovalResponse,
   SpecialistCreate,
   SpecialistDetailResponse,
   SpecialistListResponse,
   SpecialistOverrideRequest,
+  SpecialistReviewQueueResponse,
   SpecialistReviewResponse,
+  SpecialistType,
   SpecialistUpdate,
   TokenResponse,
+  UserType,
   VerifyOtpRequest,
 } from "./types";
 
@@ -76,6 +83,15 @@ export const authApi = {
       body: data,
       skipAuth: true,
     }),
+  helplines: () =>
+    apiRequest<HelplinesConfigResponse>("/api/v1/auth/helplines", { skipAuth: true }),
+};
+
+export const agentApi = {
+  getSessionMessages: (sessionId: string) =>
+    apiRequest<SessionMessagesResponse>(
+      `/api/v1/agent/sessions/${encodeURIComponent(sessionId)}/messages`,
+    ),
 };
 
 export const patientsApi = {
@@ -103,10 +119,21 @@ export const specialistsApi = {
       body: data,
       skipAuth: true,
     }),
-  listPublic: (params?: { skip?: number; limit?: number }) =>
+  listPublic: (params?: {
+    skip?: number;
+    limit?: number;
+    city?: string;
+    specialist_type?: SpecialistType;
+    availability_status?: AvailabilityStatus;
+    max_fee?: number;
+    q?: string;
+  }) =>
     apiRequest<SpecialistListResponse[]>(`/api/v1/specialists/${qs(params ?? {})}`, {
       skipAuth: true,
     }),
+  getPublicCard: (id: string) =>
+    apiRequest<SpecialistListResponse>(`/api/v1/specialists/${id}/public`, { skipAuth: true }),
+  me: () => apiRequest<SpecialistDetailResponse>("/api/v1/specialists/me"),
   getById: (id: string) => apiRequest<SpecialistDetailResponse>(`/api/v1/specialists/${id}`),
   update: (id: string, data: SpecialistUpdate) =>
     apiRequest<SpecialistDetailResponse>(`/api/v1/specialists/${id}`, {
@@ -115,6 +142,7 @@ export const specialistsApi = {
     }),
   remove: (id: string) =>
     apiRequest<SpecialistDetailResponse>(`/api/v1/specialists/${id}`, { method: "DELETE" }),
+  listReviews: () => apiRequest<SpecialistReviewQueueResponse>("/api/v1/specialists/me/reviews"),
   getReview: (sessionId: string) =>
     apiRequest<SpecialistReviewResponse>(`/api/v1/specialists/me/reviews/${encodeURIComponent(sessionId)}`),
   overrideReview: (sessionId: string, data: SpecialistOverrideRequest) =>
@@ -138,11 +166,9 @@ export const appointmentsApi = {
 
 export const forumApi = {
   listQuestions: (params?: { category?: ForumCategory; page?: number; page_size?: number }) =>
-    apiRequest<ForumQuestionListResponse>(`/api/v1/forum/questions${qs(params ?? {})}`, {
-      skipAuth: true,
-    }),
+    apiRequest<ForumQuestionListResponse>(`/api/v1/forum/questions${qs(params ?? {})}`),
   getQuestion: (id: string) =>
-    apiRequest<ForumQuestionResponse>(`/api/v1/forum/questions/${id}`, { skipAuth: true }),
+    apiRequest<ForumQuestionResponse>(`/api/v1/forum/questions/${id}`),
   createQuestion: (data: ForumQuestionCreate) =>
     apiRequest<ForumQuestionResponse>("/api/v1/forum/questions", { method: "POST", body: data }),
   deleteQuestion: (id: string) =>
@@ -157,6 +183,7 @@ export const forumApi = {
 };
 
 export const adminsApi = {
+  me: () => apiRequest<AdminResponse>("/api/v1/admins/me"),
   list: (params?: { skip?: number; limit?: number }) =>
     apiRequest<AdminResponse[]>(`/api/v1/admins/${qs(params ?? {})}`),
   getById: (id: string) => apiRequest<AdminResponse>(`/api/v1/admins/${id}`),
@@ -164,13 +191,25 @@ export const adminsApi = {
     apiRequest<AdminResponse>("/api/v1/admins/", { method: "POST", body: data }),
   update: (id: string, data: AdminUpdate) =>
     apiRequest<AdminResponse>(`/api/v1/admins/${id}`, { method: "PATCH", body: data }),
+  listSpecialists: (params?: {
+    approval_status?: ApprovalStatus;
+    q?: string;
+    page?: number;
+    page_size?: number;
+  }) =>
+    apiRequest<AdminSpecialistsListResponse>(`/api/v1/admins/specialists${qs(params ?? {})}`),
   setSpecialistApproval: (id: string, approval_status: ApprovalStatus) =>
     apiRequest<SpecialistApprovalResponse>(`/api/v1/admins/specialists/${id}/approval`, {
       method: "PATCH",
       body: { approval_status },
     }),
-  listAuditLogs: (params?: { page?: number; page_size?: number }) =>
-    apiRequest<PhiAuditLogResponse>(`/api/v1/admins/audit-logs${qs(params ?? {})}`),
+  listAuditLogs: (params?: {
+    page?: number;
+    page_size?: number;
+    actor_role?: UserType;
+    action?: string;
+    resource_type?: string;
+  }) => apiRequest<PhiAuditLogResponse>(`/api/v1/admins/audit-logs${qs(params ?? {})}`),
   setupSuperAdmin: (registrationKey: string) =>
     apiRequest<AdminResponse>("/api/v1/admins/setup-superadmin", {
       method: "POST",

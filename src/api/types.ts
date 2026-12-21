@@ -34,6 +34,52 @@ export interface TokenResponse {
   token_type: string;
   user_type: UserType;
   user_id: string;
+  admin_role?: AdminRole | null;
+}
+
+export interface HelplinesConfigResponse {
+  emergency: string;
+  umang: string;
+  rozan: string;
+  verified_on: string;
+}
+
+export interface SessionMessageItem {
+  role: "user" | "assistant" | string;
+  content: string;
+}
+
+export interface SessionMessagesResponse {
+  session_id: string;
+  is_completed: boolean;
+  review_status: string;
+  risk_hold: boolean;
+  risk_tier: string;
+  messages: SessionMessageItem[];
+}
+
+export interface SpecialistReviewQueueItem {
+  id: string;
+  session_id: string;
+  patient_id: string;
+  patient_name: string;
+  is_completed: boolean;
+  review_status: string;
+  risk_tier: string;
+  risk_hold: boolean;
+  created_at: string;
+}
+
+export interface SpecialistReviewQueueResponse {
+  reviews: SpecialistReviewQueueItem[];
+  total: number;
+}
+
+export interface AdminSpecialistsListResponse {
+  specialists: SpecialistDetailResponse[];
+  total: number;
+  page: number;
+  page_size: number;
 }
 
 export interface VerifyOtpRequest {
@@ -159,6 +205,7 @@ export interface SpecialistUpdate {
   clinic_name?: string | null;
   consultation_fee?: number | null;
   bio?: string | null;
+  languages_spoken?: string[];
   availability_status?: AvailabilityStatus;
   education_records?: Array<Record<string, unknown>>;
   experience_records?: Array<Record<string, unknown>>;
@@ -289,6 +336,9 @@ export interface AppointmentResponse {
   reason: string | null;
   status: AppointmentStatus;
   meeting_link: string | null;
+  specialist_name?: string | null;
+  patient_name?: string | null;
+  assessment_session_ref?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -328,6 +378,7 @@ export interface ForumQuestionResponse {
   user_id: string | null;
   user_type: UserType | null;
   author_name: string | null;
+  is_owner?: boolean;
   created_at: string;
   answers: ForumAnswerResponse[];
 }
@@ -397,6 +448,7 @@ export interface EscalationFlag {
 
 export interface SseEventPayload {
   content?: string;
+  session_id?: string;
   escalation?: EscalationFlag;
   is_completed?: boolean;
   error?: string;

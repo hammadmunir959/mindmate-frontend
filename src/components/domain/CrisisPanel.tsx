@@ -1,23 +1,73 @@
+import { useQuery } from "@tanstack/react-query";
 import { PhoneCall, ShieldAlert } from "lucide-react";
-import { PAKISTAN_HELPLINES, CRISIS_HELPLINES_VERIFIED_ON } from "../../lib/helplines";
+import { authApi } from "../../api/endpoints";
+import { PAKISTAN_HELPLINES, CRISIS_HELPLINES_VERIFIED_ON, type HelplineItem } from "../../lib/helplines";
+import { cn } from "../../lib/cn";
 import { Card } from "../ui/Card";
 import { Badge } from "../ui/Badge";
 
 export function CrisisHelplinePanel({ compact = false }: { compact?: boolean }) {
+  const query = useQuery({
+    queryKey: ["public", "helplines"],
+    queryFn: authApi.helplines,
+    staleTime: 1000 * 60 * 30,
+    retry: false,
+  });
+
+  const cfg = query.data;
+  const helplines: HelplineItem[] = cfg
+    ? [
+        {
+          id: "emergency",
+          label: "Emergency services (Pakistan)",
+          displayNumber: cfg.emergency,
+          telHref: "tel:1122",
+          note: "Call Rescue 1122 or Police 15 in immediate danger",
+          isEmergency: true,
+        },
+        {
+          id: "umang",
+          label: "Umang Mental Health Helpline",
+          displayNumber: cfg.umang,
+          telHref: `tel:${cfg.umang.replace(/[^+\d]/g, "")}`,
+          note: "Mental health helpline support (Pakistan)",
+        },
+        {
+          id: "rozan",
+          label: "Rozan Counseling Helpline",
+          displayNumber: cfg.rozan,
+          telHref: `tel:${cfg.rozan.replace(/[^+\d]/g, "")}`,
+          note: "Emotional support and counseling helpline (Pakistan)",
+        },
+      ]
+    : PAKISTAN_HELPLINES;
+
+  const verifiedOn = cfg?.verified_on ?? CRISIS_HELPLINES_VERIFIED_ON;
+
   return (
     <div className="flex flex-col gap-3">
-      <div className={compact ? "grid gap-2.5 sm:grid-cols-2" : "grid gap-3 sm:grid-cols-2"}>
-        {PAKISTAN_HELPLINES.map((h) => (
+      <div className="grid gap-3 sm:grid-cols-2">
+        {helplines.map((h) => (
           <a
             key={h.id}
             href={h.telHref}
-            className="flex flex-col gap-1 rounded-[14px] border border-crisis-line bg-crisis-soft p-4 text-ink no-underline hover:border-crisis transition-colors min-h-14"
+            className={cn(
+              "flex flex-col gap-1.5 rounded-[14px] border border-crisis-line bg-crisis-soft p-4 text-ink no-underline hover:border-crisis transition-colors min-h-14",
+              h.id === "emergency" && "sm:col-span-2",
+            )}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-semibold text-ink">{h.label}</span>
               <PhoneCall className="h-4 w-4 text-crisis shrink-0" aria-hidden="true" />
             </div>
-            <span className="font-mono text-lg font-medium text-crisis tabular-nums">
+            <span
+              className={cn(
+                "text-crisis tabular-nums break-words",
+                h.id === "emergency"
+                  ? "text-base font-semibold"
+                  : "font-mono text-lg font-medium",
+              )}
+            >
               {h.displayNumber}
             </span>
             {!compact ? <span className="text-xs text-ink-2">{h.note}</span> : null}
@@ -25,9 +75,8 @@ export function CrisisHelplinePanel({ compact = false }: { compact?: boolean }) 
         ))}
       </div>
       <p className="text-xs text-ink-2">
-        Helpline verification status:{" "}
-        <span className="font-mono">{CRISIS_HELPLINES_VERIFIED_ON}</span> (confirm numbers with
-        clinical safety owner before public launch, P-18).
+        Helpline verification status: <span className="font-mono">{verifiedOn}</span> (confirm
+        numbers with clinical safety owner before public launch, P-18).
       </p>
     </div>
   );
@@ -62,4 +111,3 @@ export function RiskHoldBanner({ reason }: { reason?: string }) {
     </Card>
   );
 }
-

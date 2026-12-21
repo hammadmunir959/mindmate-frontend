@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { adminsApi } from "../../api/endpoints";
+import type { UserType } from "../../api/types";
 import { AdminShell } from "../../components/layout/AppShells";
 import { Badge } from "../../components/ui/Badge";
 import { Card } from "../../components/ui/Card";
@@ -14,23 +15,24 @@ import { toSafeErrorMessage } from "../../lib/sanitize";
 export function AuditLogsPage() {
   useSafeTitle("auditLogs");
   const [page, setPage] = useState(1);
-  const [roleFilter, setRoleFilter] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"" | UserType>("");
   const [actionQuery, setActionQuery] = useState("");
+  const [resourceFilter, setResourceFilter] = useState("");
   const pageSize = 20;
 
   const query = useQuery({
-    queryKey: ["admin", "audit-logs", page],
-    queryFn: () => adminsApi.listAuditLogs({ page, page_size: pageSize }),
+    queryKey: ["admin", "audit-logs", page, roleFilter, actionQuery, resourceFilter],
+    queryFn: () =>
+      adminsApi.listAuditLogs({
+        page,
+        page_size: pageSize,
+        actor_role: roleFilter || undefined,
+        action: actionQuery.trim() || undefined,
+        resource_type: resourceFilter.trim() || undefined,
+      }),
   });
 
-  const filtered = useMemo(() => {
-    const q = actionQuery.trim().toLowerCase();
-    return (query.data?.logs ?? []).filter((row) => {
-      if (roleFilter && row.actor_role !== roleFilter) return false;
-      if (q && !`${row.action} ${row.resource_type}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
-  }, [query.data, roleFilter, actionQuery]);
+  const rows = query.data?.logs ?? [];
 
   return (
     <AdminShell title="PHI audit logs">
@@ -42,19 +44,37 @@ export function AuditLogsPage() {
           </p>
         </div>
 
-        <Card tone="sunk" className="grid gap-3 sm:grid-cols-2">
-          <Select label="Filter current page by role" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
+        <Card tone="sunk" className="grid gap-3 sm:grid-cols-3">
+          <Select
+            label="Actor role"
+            value={roleFilter}
+            onChange={(e) => {
+              setRoleFilter(e.target.value as "" | UserType);
+              setPage(1);
+            }}
+          >
             <option value="">All roles</option>
             <option value="patient">patient</option>
             <option value="specialist">specialist</option>
             <option value="admin">admin</option>
           </Select>
           <Input
-            label="Filter current page by action or resource"
+            label="Action contains"
             placeholder="e.g. crisis_escalation"
             value={actionQuery}
-            onChange={(e) => setActionQuery(e.target.value)}
-            hint="Server-side filtering planned (gap G-12)."
+            onChange={(e) => {
+              setActionQuery(e.target.value);
+              setPage(1);
+            }}
+          />
+          <Input
+            label="Resource type"
+            placeholder="e.g. assessment_session"
+            value={resourceFilter}
+            onChange={(e) => {
+              setResourceFilter(e.target.value);
+              setPage(1);
+            }}
           />
         </Card>
 
@@ -62,7 +82,7 @@ export function AuditLogsPage() {
           <SkeletonList rows={4} />
         ) : query.isError ? (
           <ErrorState message={toSafeErrorMessage(query.error)} onRetry={() => query.refetch()} />
-        ) : filtered.length === 0 ? (
+        ) : rows.length === 0 ? (
           <EmptyState title="No audit rows match" description="Try clearing your filters or switching pages." />
         ) : (
           <div className="flex flex-col gap-3">
@@ -78,7 +98,7 @@ export function AuditLogsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {filtered.map((row) => (
+                  {rows.map((row) => (
                     <tr key={row.id}>
                       <td className="px-4 py-3 text-xs text-ink-2 tabular-nums whitespace-nowrap">
                         {formatPkt(row.created_at)}
@@ -100,7 +120,7 @@ export function AuditLogsPage() {
               page={page}
               pageSize={pageSize}
               total={query.data?.total}
-              itemCount={(query.data?.logs ?? []).length}
+              itemCount={rows.length}
               onPageChange={setPage}
             />
           </div>
@@ -109,4 +129,3 @@ export function AuditLogsPage() {
     </AdminShell>
   );
 }
-

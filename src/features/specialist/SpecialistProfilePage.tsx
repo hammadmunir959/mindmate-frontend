@@ -10,7 +10,8 @@ import { Card } from "../../components/ui/Card";
 import { Input, Select, Textarea } from "../../components/ui/Field";
 import { Modal } from "../../components/ui/Modal";
 import { ErrorState, SkeletonList } from "../../components/ui/States";
-import { AVAILABILITY_STATUSES, humanizeEnum } from "../../lib/enums";
+import { AVAILABILITY_STATUSES, LANGUAGES, humanizeEnum } from "../../lib/enums";
+import { cn } from "../../lib/cn";
 import { useSafeTitle } from "../../lib/privacy";
 import { isValidHttpsUrl, toSafeErrorMessage } from "../../lib/sanitize";
 
@@ -37,6 +38,7 @@ function SpecialistProfileForm({
     (initial.specialties_in_mental_health ?? []).join(", "),
   );
   const [methodsText, setMethodsText] = useState((initial.therapy_methods ?? []).join(", "));
+  const [languages, setLanguages] = useState<string[]>(initial.languages_spoken ?? []);
   const [docsText, setDocsText] = useState((initial.documents ?? []).join("\n"));
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -59,6 +61,7 @@ function SpecialistProfileForm({
         address: address.trim() || null,
         consultation_fee: fee ? Number(fee) : null,
         bio: bio.trim() || null,
+        languages_spoken: languages,
         availability_status: availability,
         specialties_in_mental_health: specialtiesText
           .split(",")
@@ -135,6 +138,32 @@ function SpecialistProfileForm({
           value={methodsText}
           onChange={(e) => setMethodsText(e.target.value)}
         />
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-ink">Languages spoken</span>
+          <div className="flex flex-wrap gap-2">
+            {LANGUAGES.map((lang) => {
+              const selected = languages.includes(lang);
+              return (
+                <button
+                  key={lang}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() =>
+                    setLanguages((prev) =>
+                      prev.includes(lang) ? prev.filter((l) => l !== lang) : [...prev, lang],
+                    )
+                  }
+                  className={cn(
+                    "min-h-9 rounded-full border px-3.5 text-sm font-medium cursor-pointer transition-colors",
+                    selected ? "bg-sage border-sage text-on-sage" : "bg-surface border-line-strong text-ink-2",
+                  )}
+                >
+                  {humanizeEnum(lang)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <Textarea
           label="Credential document URLs (one https:// URL per line)"
           hint="Direct file upload is not yet available on the backend (gap G-11)."
@@ -163,7 +192,7 @@ export function SpecialistProfilePage() {
 
   const query = useQuery({
     queryKey: ["specialist", "me", id],
-    queryFn: () => specialistsApi.getById(id),
+    queryFn: specialistsApi.me,
     enabled: Boolean(id),
   });
 

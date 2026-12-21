@@ -84,7 +84,7 @@ export function PatientDashboard() {
           ) : upcoming ? (
             <AppointmentCard
               appointment={upcoming}
-              label="Approved consultation"
+              label={upcoming.specialist_name ?? "Approved consultation"}
               actions={
                 <Link to="/patient/appointments" className="no-underline">
                   <Button size="sm" variant="secondary">

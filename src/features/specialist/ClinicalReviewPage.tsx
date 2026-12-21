@@ -35,6 +35,12 @@ export function ClinicalReviewPage() {
   const [overrideMsg, setOverrideMsg] = useState<string | null>(null);
   const [overrideError, setOverrideError] = useState<string | null>(null);
 
+  const queueQuery = useQuery({
+    queryKey: ["specialist", "reviews", "queue"],
+    queryFn: specialistsApi.listReviews,
+    enabled: !routeSessionId,
+  });
+
   const reviewQuery = useQuery({
     queryKey: ["specialist", "review", routeSessionId],
     queryFn: () => specialistsApi.getReview(routeSessionId),
@@ -101,20 +107,62 @@ export function ClinicalReviewPage() {
                 placeholder="sess_..."
                 value={lookupId}
                 onChange={(e) => setLookupId(e.target.value)}
-                hint="A list queue endpoint is planned (gap G-08); enter a linked session reference."
+                hint="Select a linked session below or paste its session ID."
               />
             </div>
             <Button type="submit" variant="primary" disabled={!lookupId.trim()}>
-              Open review
+              Look up session
             </Button>
           </form>
         </Card>
 
         {!routeSessionId ? (
-          <EmptyState
-            title="Enter a linked session ID"
-            description="Only sessions belonging to patients with an appointment linked to you can be opened. Every read is audit logged."
-          />
+          queueQuery.isLoading ? (
+            <SkeletonList rows={3} />
+          ) : queueQuery.isError ? (
+            <ErrorState message={toSafeErrorMessage(queueQuery.error)} onRetry={() => queueQuery.refetch()} />
+          ) : (queueQuery.data?.reviews ?? []).length === 0 ? (
+            <EmptyState
+              title="No linked screening sessions yet"
+              description="Once patients with an appointment linked to you complete a check-in, their review sessions appear here."
+            />
+          ) : (
+            <div className="flex flex-col gap-3">
+              <h2 className="text-base font-semibold text-ink">
+                Linked screening sessions ({queueQuery.data?.total ?? 0})
+              </h2>
+              {(queueQuery.data?.reviews ?? []).map((item) => (
+                <Card
+                  key={item.session_id}
+                  tone={item.risk_hold ? "crisis" : "default"}
+                  className="flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="flex flex-col gap-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-ink">{item.patient_name}</span>
+                      <Badge tone="neutral" mono>
+                        {item.session_id.slice(0, 14)}
+                      </Badge>
+                      {item.risk_hold ? <Badge tone="crisis">Risk hold ({item.risk_tier})</Badge> : null}
+                      <Badge tone={item.review_status === "released" ? "sage" : "amber"}>
+                        {humanizeEnum(item.review_status)}
+                      </Badge>
+                    </div>
+                    <span className="text-xs text-ink-3">
+                      {item.is_completed ? "Completed screening" : "In progress"}
+                    </span>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={() => navigate(`/specialist/reviews/${encodeURIComponent(item.session_id)}`)}
+                  >
+                    Open review
+                  </Button>
+                </Card>
+              ))}
+            </div>
+          )
         ) : reviewQuery.isLoading ? (
           <SkeletonList rows={3} />
         ) : reviewQuery.isError || !review ? (

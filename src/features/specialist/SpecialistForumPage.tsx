@@ -18,7 +18,7 @@ export function SpecialistForumPage() {
 
   const profileQuery = useQuery({
     queryKey: ["specialist", "me", id],
-    queryFn: () => specialistsApi.getById(id),
+    queryFn: specialistsApi.me,
     enabled: Boolean(id),
   });
 
