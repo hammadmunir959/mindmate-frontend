@@ -1,0 +1,208 @@
+/* MindMate Frontend — Calm Linen & Botanical Sage Design System */
+@import "tailwindcss";
+
+:root {
+  /* Surfaces */
+  --ground: #f7f4ee;
+  --surface: #fdfcf9;
+  --surface-sunk: #efeae1;
+  --surface-tint: #f2eee6;
+
+  /* Ink */
+  --ink: #1c231f;
+  --ink-2: #49524d;
+  --ink-3: #5b655f;
+
+  /* Hairlines */
+  --line: #ddd6ca;
+  --line-strong: #c2b8a8;
+
+  /* Primary — calm botanical eucalyptus */
+  --sage: #1f5143;
+  --sage-hover: #163d32;
+  --sage-soft: #e6f0ec;
+  --sage-line: #b4cdc4;
+  --on-sage: #fdfcf9;
+
+  /* Caution / pending approval / consent */
+  --amber: #824d0c;
+  --amber-soft: #fbf0df;
+  --amber-line: #ddc091;
+
+  /* Crisis / risk hold ONLY */
+  --crisis: #8c2222;
+  --crisis-hover: #711919;
+  --crisis-soft: #faecec;
+  --crisis-line: #d6a2a2;
+  --on-crisis: #fdfcf9;
+
+  /* Neutral info / planned V2-V3 */
+  --slate: #264d73;
+  --slate-soft: #eaf1f7;
+  --slate-line: #b3c8dc;
+
+  /* Typography */
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Shadows (soft, offset — used sparingly for modals/drawers only) */
+  --shadow-overlay: 0 18px 48px -12px rgba(28, 35, 31, 0.18);
+
+  /* Radii */
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-pill: 999px;
+
+  /* Scrollbar */
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-surface-sunk: var(--surface-sunk);
+  --color-surface-tint: var(--surface-tint);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-sage: var(--sage);
+  --color-sage-hover: var(--sage-hover);
+  --color-sage-soft: var(--sage-soft);
+  --color-sage-line: var(--sage-line);
+  --color-on-sage: var(--on-sage);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-amber-line: var(--amber-line);
+  --color-crisis: var(--crisis);
+  --color-crisis-hover: var(--crisis-hover);
+  --color-crisis-soft: var(--crisis-soft);
+  --color-crisis-line: var(--crisis-line);
+  --color-on-crisis: var(--on-crisis);
+  --color-slate: var(--slate);
+  --color-slate-soft: var(--slate-soft);
+  --color-slate-line: var(--slate-line);
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  overflow-x: clip;
+  background-color: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: var(--sage-soft);
+  color: var(--ink);
+}
+
+input,
+textarea,
+select {
+  caret-color: var(--sage);
+}
+
+a {
+  text-underline-offset: 0.22em;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Browser scrollbar theming */
+* {
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+/* Instant, unmistakable keyboard focus ring */
+:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+}
+
+/* Skip link */
+.skip-link {
+  position: fixed;
+  inset-block-start: -100px;
+  inset-inline-start: 16px;
+  z-index: 100;
+  background: var(--sage);
+  color: var(--on-sage);
+  padding-block: 10px;
+  padding-inline: 16px;
+  border-radius: var(--radius-control);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  inset-block-start: 16px;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Subtle calm pulse for PIA safety-guard typing state */
+@keyframes calmPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.calm-dot {
+  animation: calmPulse 1.4s ease-in-out infinite;
+}
+
+.calm-dot-2 {
+  animation-delay: 0.2s;
+}
+
+.calm-dot-3 {
+  animation-delay: 0.4s;
+}
+
+/* Safe directional flip for arrows in RTL */
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
+}
+
